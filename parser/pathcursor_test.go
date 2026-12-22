@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// icon wraps a path d attribute in a minimal SVG document and parses it.
 func parsePath(t *testing.T, d string) string {
 	t.Helper()
 	doc := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="` + d + `"/></svg>`
@@ -19,9 +18,7 @@ func parsePath(t *testing.T, d string) string {
 	return icon.Paths[0].Path.ToSVGPath()
 }
 
-// TestChainedArcsMatchSplitArcs verifies every 7-value set of a chained arc
-// command draws its own arc: one command carrying two arcs must produce the
-// same path as the equivalent two single-arc commands.
+// Every 7-value set of a chained arc command draws its own arc.
 func TestChainedArcsMatchSplitArcs(t *testing.T) {
 	chained := parsePath(t, "M6 12a6 6 0 0 1 6-6 4 4 0 0 1 4 4")
 	split := parsePath(t, "M6 12a6 6 0 0 1 6-6a4 4 0 0 1 4 4")
@@ -30,8 +27,6 @@ func TestChainedArcsMatchSplitArcs(t *testing.T) {
 	}
 }
 
-// TestChainedArcsAdvance verifies the current point tracks each chained
-// arc's own endpoint rather than sticking at the first one.
 func TestChainedArcsAdvance(t *testing.T) {
 	got := parsePath(t, "M6 12a6 6 0 0 1 6-6 4 4 0 0 1 4 4L0 0")
 	if !strings.Contains(got, "L0.000,0.000") {

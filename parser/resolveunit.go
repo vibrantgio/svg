@@ -14,9 +14,8 @@ const (
 	diagPercentage
 )
 
-// resolveUnit converts a length with a unit into its value in 'px' percentage
-// are supported, and refer to the viewBox `asPerc` is only applied when `s`
-// contains a percentage.
+// The result is in 'px'. A percentage refers to the viewBox; `asPerc` is only
+// applied when `s` contains a percentage.
 func resolveUnit(viewBox svg.ViewBox, s string, asPerc percentageReference) (float64, error) {
 	value, isPercentage, err := parseUnit(s)
 	if err != nil {

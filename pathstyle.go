@@ -5,7 +5,6 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// PathStyle holds the state of the SVG style
 type PathStyle struct {
 	FillOpacity       float64
 	LineOpacity       float64
@@ -14,32 +13,28 @@ type PathStyle struct {
 
 	Join      JoinOptions
 	Dash      DashOptions
-	FillColor Pattern // either PlainColor or Gradient
-	LineColor Pattern // either PlainColor or Gradient
+	FillColor Pattern
+	LineColor Pattern
 
-	Transform matrix.Matrix2D // current transform
+	Transform matrix.Matrix2D
 }
 
 type DashOptions struct {
 	Dash       []float64 // values for the dash pattern (nil or an empty slice for no dashes)
-	DashOffset float64   // starting offset into the dash array
+	DashOffset float64
 }
 
 type JoinOptions struct {
 	MiterLimit   fixed.Int26_6 // he miter cutoff value for miter, arc, miterclip and arcClip joinModes
-	LineJoin     JoinMode      // JoinMode for curve segments
-	TrailLineCap CapMode       // capping functions for leading and trailing line ends. If one is nil, the other function is used at both ends.
+	LineJoin     JoinMode
+	TrailLineCap CapMode
 
-	LeadLineCap CapMode // not part of the standard specification
+	LeadLineCap CapMode // not part of the standard specification; NilCap uses TrailLineCap at both ends
 	LineGap     GapMode // not part of the standard specification. determines how a gap on the convex side of two lines joining is filled
 }
 
-// JoinMode type to specify how segments join.
 type JoinMode uint8
 
-// JoinMode constants determine how stroke segments bridge the gap at a join
-// ArcClip mode is like MiterClip applied to arcs, and is not part of the SVG2.0
-// standard.
 const (
 	Arc JoinMode = iota // New in SVG2
 	Round
@@ -68,7 +63,6 @@ func (s JoinMode) String() string {
 	}
 }
 
-// CapMode defines how to draw caps on the ends of lines
 type CapMode uint8
 
 const (
@@ -99,8 +93,7 @@ func (c CapMode) String() string {
 	}
 }
 
-// GapMode defines how to bridge gaps when the miter limit is exceeded,
-// and is not part of the SVG2.0 standard.
+// It bridges gaps when the miter limit is exceeded, and is not part of the SVG2.0 standard.
 type GapMode uint8
 
 const (

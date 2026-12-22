@@ -5,8 +5,6 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// DefaultStyle sets the default PathStyle to fill black, winding rule,
-// full opacity, no stroke, ButtCap line end and Bevel line connect.
 var DefaultStyle = PathStyle{
 	FillOpacity:       1.0,
 	LineOpacity:       1.0,

@@ -9,7 +9,7 @@ import (
 	"golang.org/x/image/colornames"
 )
 
-// Color is enables you to differentiate between a valid and invalid (none) color.
+// It differentiates between a valid and an invalid (none) color.
 type Color struct {
 	valid bool
 	color svg.PlainColor
@@ -35,12 +35,10 @@ func (o Color) AsPattern() svg.Pattern {
 	return nil
 }
 
-// ParseColor parses an SVG color string in all forms including all
-// SVG1.1 names, obtained from the package golang.org/x/image/colornames.
 func ParseColor(colorStr string) (Color, error) {
 	colorStr = strings.ToLower(colorStr)
 
-	// We are not handling urls and gradients and stuff at this point
+	// We are not handling urls and gradients at this point.
 	if strings.HasPrefix(colorStr, "url") {
 		return ValidColor(0, 0, 0, 255), nil
 	}
@@ -50,12 +48,11 @@ func ParseColor(colorStr string) (Color, error) {
 		return InvalidColor, nil
 	}
 
-	// lookup named colors defined in the SVG 1.1 spec.
+	// The named colors are those defined in the SVG 1.1 spec.
 	if cn, ok := colornames.Map[colorStr]; ok {
 		return ValidColor(cn.R, cn.G, cn.B, cn.A), nil
 	}
 
-	// read the rgb color string e.g. rgb(255, 0, 0)
 	cStr := strings.TrimPrefix(colorStr, "rgb(")
 	if cStr != colorStr {
 		cStr := strings.TrimSuffix(cStr, ")")
@@ -86,7 +83,6 @@ func ParseColor(colorStr string) (Color, error) {
 		return ValidColor(cvals[0], cvals[1], cvals[2], 0xFF), nil
 	}
 
-	// read the SFG color string e.g. #FBD9BD
 	if colorStr[0] == '#' {
 		colorStr = strings.TrimPrefix(colorStr, "#")
 		// SVG specs say duplicate characters in case of 3 digit hex number

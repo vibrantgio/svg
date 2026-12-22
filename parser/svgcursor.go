@@ -15,7 +15,6 @@ import (
 	"github.com/vibrantgio/svg/matrix"
 )
 
-// svgCursor is used while parsing SVG files
 type svgCursor struct {
 	pathCursor
 	icon                                    *Parser
@@ -25,8 +24,7 @@ type svgCursor struct {
 	currentDef                              []svg.Definition
 }
 
-// parseUnit converts a length with a unit into its value in 'px'
-// percentage are supported, and refer to the current ViewBox
+// The result is in 'px'; a percentage refers to the current ViewBox.
 func (c *svgCursor) parseUnit(s string, asPerc percentageReference) (float64, error) {
 	return resolveUnit(c.icon.ViewBox, s, asPerc)
 }
@@ -67,7 +65,7 @@ func (c *svgCursor) readTransformAttr(m1 matrix.Matrix2D, k string) (matrix.Matr
 			return m1, ErrParamMismatch
 		}
 	case "scale":
-		// The scale(<x> [<y>]) transform function specifies a scale operation by x and y. If y is not provided, it is assumed to be equal to x.
+		// In scale(<x> [<y>]), if y is not provided, it is assumed to be equal to x.
 		switch ln {
 		case 1:
 			m1 = m1.Scale(c.points[0], c.points[0])
@@ -104,7 +102,7 @@ func (c *svgCursor) parseTransform(v string) (matrix.Matrix2D, error) {
 		}
 		d := strings.Split(t, "(")
 		if len(d) != 2 || len(d[1]) < 1 {
-			return m1, ErrParamMismatch // badly formed transformation
+			return m1, ErrParamMismatch
 		}
 		err := c.getPoints(d[1])
 		if err != nil {
@@ -257,9 +255,6 @@ func (c *svgCursor) readStyleAttr(curStyle *svg.PathStyle, k, v string) error {
 	return nil
 }
 
-// pushStyle parses the style element, and push it on the style stack. Only color and opacity are supported
-// for fill. Note that this parses both the contents of a style attribute plus
-// direct fill and opacity attributes.
 func (c *svgCursor) pushStyle(attrs []xml.Attr) error {
 	var pairs []string
 	for _, attr := range attrs {
@@ -270,7 +265,6 @@ func (c *svgCursor) pushStyle(attrs []xml.Attr) error {
 			pairs = append(pairs, attr.Name.Local+":"+attr.Value)
 		}
 	}
-	// Make a copy of the top style
 	curStyle := c.styleStack[len(c.styleStack)-1]
 	for _, pair := range pairs {
 		kv := strings.Split(pair, ":")
@@ -284,11 +278,10 @@ func (c *svgCursor) pushStyle(attrs []xml.Attr) error {
 			}
 		}
 	}
-	c.styleStack = append(c.styleStack, curStyle) // Push style onto stack
+	c.styleStack = append(c.styleStack, curStyle)
 	return nil
 }
 
-// splitOnCommaOrSpace returns a list of strings after splitting the input on comma and space delimiters
 func splitOnCommaOrSpace(s string) []string {
 	return strings.FieldsFunc(s,
 		func(r rune) bool {
@@ -333,7 +326,6 @@ func (c *svgCursor) readStartElement(se xml.StartElement) (err error) {
 	err = df(c, se.Attr)
 
 	if len(c.path) > 0 {
-		//The cursor parsed a path from the xml element
 		pathCopy := append(svg.Path{}, c.path...)
 		c.icon.Paths = append(c.icon.Paths,
 			svg.StyledPath{Path: pathCopy, Style: c.styleStack[len(c.styleStack)-1]})
@@ -342,10 +334,8 @@ func (c *svgCursor) readStartElement(se xml.StartElement) (err error) {
 	return
 }
 
-// readGradURL reads an SVG format gradient url
-// Since the context of the gradient can affect the colors
-// the current fill or line color is passed in and used in
-// the case of a nil stopClor value
+// Since the context of the gradient can affect the colors, the current fill
+// or line color is passed in and used for a nil StopColor value.
 func (c *svgCursor) readGradURL(v string, defaultColor svg.Pattern) (grad svg.Gradient, ok bool) {
 	if strings.HasPrefix(v, "url(") && strings.HasSuffix(v, ")") {
 		urlStr := strings.TrimSpace(v[4 : len(v)-1])
@@ -360,7 +350,6 @@ func (c *svgCursor) readGradURL(v string, defaultColor svg.Pattern) (grad svg.Gr
 	return
 }
 
-// readGradAttr reads an SVG gradient attribute
 func (c *svgCursor) readGradAttr(attr xml.Attr) (err error) {
 	switch attr.Name.Local {
 	case "gradientTransform":
@@ -388,13 +377,11 @@ func (c *svgCursor) readGradAttr(attr xml.Attr) (err error) {
 func localizeGradIfStopClrNil(g *svg.Gradient, defaultColor svg.Pattern) svg.Gradient {
 	grad := *g
 	for _, s := range grad.Stops {
-		if s.StopColor == nil { // This means we need copy the gradient's Stop slice
-			// and fill in the default color
-
-			// Copy the stops
+		if s.StopColor == nil {
+			// This means we need to copy the gradient's Stop slice and fill in the
+			// default color.
 			stops := append([]svg.GradStop{}, grad.Stops...)
 			grad.Stops = stops
-			// Use the background color when a stop color is nil
 			clr := getColor(defaultColor)
 			for i, s := range stops {
 				if s.StopColor == nil {
@@ -407,11 +394,9 @@ func localizeGradIfStopClrNil(g *svg.Gradient, defaultColor svg.Pattern) svg.Gra
 	return grad
 }
 
-// getColor is a helper function to get the background color
-// if readGradUrl needs it.
 func getColor(clr svg.Pattern) color.Color {
 	switch c := clr.(type) {
-	case svg.Gradient: // This is a bit lazy but oh well
+	case svg.Gradient:
 		for _, s := range c.Stops {
 			if s.StopColor != nil {
 				return s.StopColor

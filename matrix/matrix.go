@@ -1,6 +1,6 @@
 package matrix
 
-// Implements SVG style matrix transformations.
+// The transformations follow the SVG transform attribute:
 // https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/transform
 
 import (
@@ -9,13 +9,10 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// Matrix2D represents an SVG style matrix
 type Matrix2D struct {
 	A, B, C, D, E, F float64
 }
 
-// matrix3 is a full 3x3 float64 matrix
-// used for inverting
 type matrix3 [9]float64
 
 func otherPair(i int) (a, b int) {
@@ -47,7 +44,6 @@ func (m *matrix3) invert() *matrix3 {
 	}
 	deteriminate := m[0]*cofact[0] + m[1]*cofact[1] + m[2]*cofact[2]
 
-	// transpose cofact
 	for i := 0; i < 2; i++ {
 		for j := i + 1; j < 3; j++ {
 			cofact[i+j*3], cofact[j+i*3] = cofact[j+i*3], cofact[i+j*3]
@@ -59,14 +55,13 @@ func (m *matrix3) invert() *matrix3 {
 	return &cofact
 }
 
-// Invert returns the inverse matrix
 func (a Matrix2D) Invert() Matrix2D {
 	n := &matrix3{a.A, a.C, a.E, a.B, a.D, a.F, 0, 0, 1}
 	n = n.invert()
 	return Matrix2D{A: n[0], C: n[1], E: n[2], B: n[3], D: n[4], F: n[5]}
 }
 
-// Mult returns a*b
+// The result is a*b.
 func (a Matrix2D) Mult(b Matrix2D) Matrix2D {
 	return Matrix2D{
 		A: a.A*b.A + a.C*b.B,
@@ -77,33 +72,27 @@ func (a Matrix2D) Mult(b Matrix2D) Matrix2D {
 		F: a.B*b.E + a.D*b.F + a.F}
 }
 
-// Identity is the identity matrix
 var Identity = Matrix2D{1, 0, 0, 1, 0, 0}
 
-// TFixed transforms a fixed.Point26_6 by the matrix
 func (a Matrix2D) TFixed(x fixed.Point26_6) (y fixed.Point26_6) {
 	y.X = fixed.Int26_6((float64(x.X)*a.A + float64(x.Y)*a.C) + a.E*64)
 	y.Y = fixed.Int26_6((float64(x.X)*a.B + float64(x.Y)*a.D) + a.F*64)
 	return
 }
 
-// Transform multiples the input vector by matrix m and outputs the results vector
-// components.
 func (a Matrix2D) Transform(x1, y1 float64) (x2, y2 float64) {
 	x2 = x1*a.A + y1*a.C + a.E
 	y2 = x1*a.B + y1*a.D + a.F
 	return
 }
 
-// TransformVector is a modidifed version of Transform that ignores the
-// translation components.
+// The translation components are ignored.
 func (a Matrix2D) TransformVector(x1, y1 float64) (x2, y2 float64) {
 	x2 = x1*a.A + y1*a.C
 	y2 = x1*a.B + y1*a.D
 	return
 }
 
-// Scale matrix in x and y dimensions
 func (a Matrix2D) Scale(x, y float64) Matrix2D {
 	return a.Mult(Matrix2D{
 		A: x,
@@ -114,7 +103,6 @@ func (a Matrix2D) Scale(x, y float64) Matrix2D {
 		F: 0})
 }
 
-// SkewY skews the matrix in the Y dimension
 func (a Matrix2D) SkewY(theta float64) Matrix2D {
 	return a.Mult(Matrix2D{
 		A: 1,
@@ -125,7 +113,6 @@ func (a Matrix2D) SkewY(theta float64) Matrix2D {
 		F: 0})
 }
 
-// SkewX skews the matrix in the X dimension
 func (a Matrix2D) SkewX(theta float64) Matrix2D {
 	return a.Mult(Matrix2D{
 		A: 1,
@@ -136,7 +123,6 @@ func (a Matrix2D) SkewX(theta float64) Matrix2D {
 		F: 0})
 }
 
-// Translate translates the matrix to the x , y point
 func (a Matrix2D) Translate(x, y float64) Matrix2D {
 	return a.Mult(Matrix2D{
 		A: 1,
@@ -147,7 +133,6 @@ func (a Matrix2D) Translate(x, y float64) Matrix2D {
 		F: y})
 }
 
-// Rotate rotate the matrix by theta
 func (a Matrix2D) Rotate(theta float64) Matrix2D {
 	return a.Mult(Matrix2D{
 		A: math.Cos(theta),

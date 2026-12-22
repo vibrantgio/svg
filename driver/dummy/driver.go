@@ -1,5 +1,3 @@
-// Package dummy is a debugging driver that logs every draw call.
-// It does not render anything.
 package dummy
 
 import (
@@ -11,14 +9,12 @@ import (
 	"github.com/vibrantgio/svg/driver"
 )
 
-// assert interface conformance
 var _ driver.DrawerNG = (*Dummy)(nil)
 
 func NewDriver() *Dummy {
 	return &Dummy{}
 }
 
-// Dummy is a DrawerNG that logs each call for debugging.
 type Dummy struct {
 	nonZeroWinding bool
 	strokeOptions  driver.StrokeOptions

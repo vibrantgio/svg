@@ -8,13 +8,8 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// This file defines the basic path structure
-
-// Path describes a sequence of basic SVG operations, which should not be nil
-// Higher-level shapes may be reduced to a path.
 type Path []Operation
 
-// ToSVGPath returns a string representation of the path
 func (p Path) ToSVGPath() string {
 	chunks := make([]string, len(p))
 	for i, op := range p {
@@ -23,45 +18,35 @@ func (p Path) ToSVGPath() string {
 	return strings.Join(chunks, " ")
 }
 
-// String returns a readable representation of a Path.
 func (p Path) String() string {
 	return p.ToSVGPath()
 }
 
-// Clear zeros the path slice
 func (p *Path) Clear() {
 	*p = (*p)[:0]
 }
 
-// Start starts a new curve at the given point.
 func (p *Path) Start(a fixed.Point26_6) {
 	*p = append(*p, OpMoveTo{a.X, a.Y})
 }
 
-// Line adds a linear segment to the current curve.
 func (p *Path) Line(b fixed.Point26_6) {
 	*p = append(*p, OpLineTo{b.X, b.Y})
 }
 
-// QuadBezier adds a quadratic segment to the current curve.
 func (p *Path) QuadBezier(b, c fixed.Point26_6) {
 	*p = append(*p, OpQuadTo{b, c})
 }
 
-// CubeBezier adds a cubic segment to the current curve.
 func (p *Path) CubeBezier(b, c, d fixed.Point26_6) {
 	*p = append(*p, OpCubicTo{b, c, d})
 }
 
-// Stop joins the ends of the path
 func (p *Path) Stop(closeLoop bool) {
 	if closeLoop {
 		*p = append(*p, OpClose{})
 	}
 }
-
-// This file implements the transformation from
-// high level shapes to their path equivalent
 
 const (
 	cubicsPerHalfCircle = 8 // Number of cubic beziers to approx half a circle
@@ -70,20 +55,18 @@ const (
 	// (2^this)/64 is the max length of t for fixed.Int26_6
 	tStrokeShift = 14
 
-	// maxDx is the maximum radians a cubic splice is allowed to span
-	// in ellipse parametric when approximating an off-axis ellipse.
+	// The maximum radians a cubic splice is allowed to span in ellipse
+	// parametric when approximating an off-axis ellipse.
 	maxDx float64 = math.Pi / 8
 )
 
-// toFixedP converts two floats to a fixed point.
 func toFixedP(x, y float64) (p fixed.Point26_6) {
 	p.X = fixed.Int26_6(x * 64)
 	p.Y = fixed.Int26_6(y * 64)
 	return
 }
 
-// addRect adds a rectangle of the indicated size, rotated
-// around the center by rot degrees.
+// rot is in degrees, around the center.
 func (p *Path) addRect(minX, minY, maxX, maxY, rot float64) {
 	rot *= math.Pi / 180
 	cx, cy := (minX+maxX)/2, (minY+maxY)/2
@@ -96,13 +79,11 @@ func (p *Path) addRect(minX, minY, maxX, maxY, rot float64) {
 	q.path.Stop(true)
 }
 
-// length is the distance from the origin of the point
 func length(v fixed.Point26_6) fixed.Int26_6 {
 	vx, vy := float64(v.X), float64(v.Y)
 	return fixed.Int26_6(math.Sqrt(vx*vx + vy*vy))
 }
 
-// addArc strokes a circular arc by approximation with bezier curves
 func addArc(p *matrixAdder, a, s1, s2 fixed.Point26_6, clockwise bool, trimStart,
 	trimEnd fixed.Int26_6, firstPoint func(p fixed.Point26_6)) (ps1, ds1, ps2, ds2 fixed.Point26_6) {
 	// Approximate the circular arc using a set of cubic bezier curves by the method of
@@ -135,8 +116,8 @@ func addArc(p *matrixAdder, a, s1, s2 fixed.Point26_6, clockwise bool, trimStart
 	segs := int(math.Abs(deltaTheta)/(math.Pi/cubicsPerHalfCircle)) + 1
 	dTheta := deltaTheta / float64(segs)
 	tde := math.Tan(dTheta / 2)
-	alpha := fixed.Int26_6(math.Sin(dTheta) * (math.Sqrt(4+3*tde*tde) - 1) * (64.0 / 3.0)) // Math is fun!
-	r := float64(length(s1.Sub(a)))                                                        // Note r is *64
+	alpha := fixed.Int26_6(math.Sin(dTheta) * (math.Sqrt(4+3*tde*tde) - 1) * (64.0 / 3.0))
+	r := float64(length(s1.Sub(a))) // Note r is *64
 	ldp := fixed.Point26_6{X: -fixed.Int26_6(r * math.Sin(theta1)), Y: fixed.Int26_6(r * math.Cos(theta1))}
 	ds1 = ldp
 	ps1 = fixed.Point26_6{X: a.X + ldp.Y, Y: a.Y - ldp.X}
@@ -154,17 +135,15 @@ func addArc(p *matrixAdder, a, s1, s2 fixed.Point26_6, clockwise bool, trimStart
 	return
 }
 
-// roundGap bridges miter-limit gaps with a circular arc
 func roundGap(p *matrixAdder, a, tNorm, lNorm fixed.Point26_6) {
 	addArc(p, a, a.Add(tNorm), a.Add(lNorm), true, 0, 0, p.Line)
-	p.Line(a.Add(lNorm)) // just to be sure line joins cleanly,
-	// last pt in stoke arc may not be precisely s2
+	// just to be sure line joins cleanly: the last pt in the stroke arc may not
+	// be precisely s2
+	p.Line(a.Add(lNorm))
 }
 
-// addRoundRect adds a rectangle of the indicated size, rotated
-// around the center by rot degrees with rounded corners of radius
-// rx in the x axis and ry in the y axis. gf specifes the shape of the
-// filleting function.
+// rot is in degrees, around the center; rx and ry are the corner radii in the
+// x and y axes.
 func (p *Path) AddRoundRect(minX, minY, maxX, maxY, rx, ry, rot float64) {
 	if rx <= 0 || ry <= 0 {
 		p.addRect(minX, minY, maxX, maxY, rot)
@@ -200,7 +179,6 @@ func (p *Path) AddRoundRect(minX, minY, maxX, maxY, rx, ry, rot float64) {
 	q.path.Stop(true)
 }
 
-// addArc adds an arc to the adder p
 func (p *Path) AddArc(points []float64, cx, cy, px, py float64) (lx, ly float64) {
 	rotX := points[2] * math.Pi / 180 // Convert degress to radians
 	largeArc := points[3] != 0
@@ -210,7 +188,6 @@ func (p *Path) AddArc(points []float64, cx, cy, px, py float64) (lx, ly float64)
 	deltaTheta := endAngle - startAngle
 	arcBig := math.Abs(deltaTheta) > math.Pi
 
-	// Approximate ellipse using cubic bezeir splines
 	etaStart := math.Atan2(math.Sin(startAngle)/points[1], math.Cos(startAngle)/points[0])
 	etaEnd := math.Atan2(math.Sin(endAngle)/points[1], math.Cos(endAngle)/points[0])
 	deltaEta := etaEnd - etaStart
@@ -229,15 +206,14 @@ func (p *Path) AddArc(points []float64, cx, cy, px, py float64) (lx, ly float64)
 		deltaEta -= math.Pi * 2
 	}
 
-	// Round up to determine number of cubic splines to approximate bezier curve
 	segs := int(math.Abs(deltaEta)/maxDx) + 1
-	dEta := deltaEta / float64(segs) // span of each segment
+	dEta := deltaEta / float64(segs)
 	// Approximate the ellipse using a set of cubic bezier curves by the method of
 	// L. Maisonobe, "Drawing an elliptical arc using polylines, quadratic
 	// or cubic Bezier curves", 2003
 	// https://www.spaceroots.org/documents/elllipse/elliptical-arc.pdf
 	tde := math.Tan(dEta / 2)
-	alpha := math.Sin(dEta) * (math.Sqrt(4+3*tde*tde) - 1) / 3 // Math is fun!
+	alpha := math.Sin(dEta) * (math.Sqrt(4+3*tde*tde) - 1) / 3
 	lx, ly = px, py
 	sinTheta, cosTheta := math.Sin(rotX), math.Cos(rotX)
 	ldx, ldy := ellipsePrime(points[0], points[1], sinTheta, cosTheta, etaStart, cx, cy)
@@ -257,7 +233,7 @@ func (p *Path) AddArc(points []float64, cx, cy, px, py float64) (lx, ly float64)
 	return lx, ly
 }
 
-// ellipsePrime gives tangent vectors for parameterized elipse; a, b, radii, eta parameter, center cx, cy
+// a, b are the radii, eta the parameter, and cx, cy the center.
 func ellipsePrime(a, b, sinTheta, cosTheta, eta, cx, cy float64) (px, py float64) {
 	bCosEta := b * math.Cos(eta)
 	aSinEta := a * math.Sin(eta)
@@ -266,7 +242,7 @@ func ellipsePrime(a, b, sinTheta, cosTheta, eta, cx, cy float64) (px, py float64
 	return
 }
 
-// ellipsePointAt gives points for parameterized elipse; a, b, radii, eta parameter, center cx, cy
+// a, b are the radii, eta the parameter, and cx, cy the center.
 func ellipsePointAt(a, b, sinTheta, cosTheta, eta, cx, cy float64) (px, py float64) {
 	aCosEta := a * math.Cos(eta)
 	bSinEta := b * math.Sin(eta)

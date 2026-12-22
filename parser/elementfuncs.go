@@ -10,8 +10,7 @@ import (
 )
 
 func init() {
-	// avoids cyclical static declaration
-	// called on package initialization
+	// This avoids a cyclical static declaration.
 	elementFuncs["use"] = useF
 }
 
@@ -24,7 +23,7 @@ var elementFuncs = map[string]svgFunc{
 	"stop":           stopF,
 	"rect":           rectF,
 	"circle":         circleF,
-	"ellipse":        circleF, // circleF handles ellipse also
+	"ellipse":        circleF,
 	"polyline":       polylineF,
 	"polygon":        polygonF,
 	"path":           pathF,
@@ -235,9 +234,9 @@ func defsF(c *svgCursor, attrs []xml.Attr) error {
 func linearGradientF(c *svgCursor, attrs []xml.Attr) error {
 	var err error
 	c.inGrad = true
-	// interpretation of percentage in gradient parameters depends
-	// on gradientUnits: we first store the string values
-	// and resolve them in a second pass
+	// The interpretation of a percentage in gradient parameters depends on
+	// gradientUnits: we first store the string values and resolve them in a
+	// second pass.
 	parameterStrings := [4]string{"0%", "0%", "100%", "0"} // default value
 	c.grad = &svg.Gradient{Bounds: c.icon.ViewBox, Matrix: matrix.Identity}
 	for _, attr := range attrs {
@@ -264,7 +263,6 @@ func linearGradientF(c *svgCursor, attrs []xml.Attr) error {
 			return err
 		}
 	}
-	// now we can resolve percentages
 	bbox := svg.ViewBox{W: 1, H: 1} // default is ObjectBoundingBox
 	if c.grad.Units == svg.UserSpaceOnUse {
 		bbox = c.grad.Bounds
@@ -333,7 +331,6 @@ func radialGradientF(c *svgCursor, attrs []xml.Attr) error {
 		parameterStrings[3] = parameterStrings[1]
 	}
 
-	// now we can resolve percentages
 	bbox := svg.ViewBox{W: 1, H: 1} // default is ObjectBoundingBox
 	if c.grad.Units == svg.UserSpaceOnUse {
 		bbox = c.grad.Bounds
@@ -428,7 +425,6 @@ func useF(c *svgCursor, attrs []xml.Attr) error {
 	}
 	for _, def := range defs {
 		if def.Tag == "endg" {
-			// pop style
 			c.styleStack = c.styleStack[:len(c.styleStack)-1]
 			continue
 		}
@@ -443,7 +439,6 @@ func useF(c *svgCursor, attrs []xml.Attr) error {
 			return err
 		}
 		if def.Tag != "g" {
-			// pop style
 			c.styleStack = c.styleStack[:len(c.styleStack)-1]
 		}
 	}

@@ -1,7 +1,5 @@
 package parser
 
-// this file implements the translation of an SVG2.0 path into a Path.
-
 import (
 	"log"
 	"math"
@@ -12,7 +10,6 @@ import (
 	"github.com/vibrantgio/svg"
 )
 
-// pathCursor is used to parse SVG format path strings into a Path
 type pathCursor struct {
 	path                   svg.Path
 	placeX, placeY         float64
@@ -34,7 +31,6 @@ func (c *pathCursor) init() {
 	c.inPath = false
 }
 
-// compilePath translates the svgPath description string into a path.
 // The resulting path element is stored in the pathCursor.
 func (c *pathCursor) compilePath(svgPath string) error {
 	c.init()
@@ -87,7 +83,6 @@ func (c *pathCursor) hasSetsOrMore(sz int, rel bool) bool {
 	return true
 }
 
-// readFloat reads a floating point value and adds it to the cursor's points slice.
 func (c *pathCursor) readFloat(numStr string) error {
 	last := 0
 	isFirst := true
@@ -113,8 +108,6 @@ func (c *pathCursor) readFloat(numStr string) error {
 	return nil
 }
 
-// getPoints reads a set of floating point values from the SVG format number string,
-// and add them to the cursor's points slice.
 func (c *pathCursor) getPoints(dataPoints string) error {
 	lastIndex := -1
 	c.points = c.points[0:0]
@@ -166,10 +159,7 @@ func (c *pathCursor) reflectControlCube() {
 	}
 }
 
-// addSeg decodes an SVG seqment string into equivalent raster path commands saved
-// in the cursor's Path
 func (c *pathCursor) addSeg(segString string) error {
-	// Parse the string describing the numeric points in SVG format
 	if err := c.getPoints(segString[1:]); err != nil {
 		return err
 	}
@@ -351,8 +341,6 @@ func (c *pathCursor) addSeg(segString string) error {
 	return nil
 }
 
-// ellipseAt adds a path of an elipse centered at cx, cy of radius rx and ry
-// to the pathCursor
 func (c *pathCursor) ellipseAt(cx, cy, rx, ry float64) {
 	c.placeX, c.placeY = cx+rx, cy
 	c.points = c.points[0:0]
@@ -364,29 +352,21 @@ func (c *pathCursor) ellipseAt(cx, cy, rx, ry float64) {
 	c.path.Stop(true)
 }
 
-// addArcFromA adds a path of an arc element to the cursor path to the pathCursor
 func (c *pathCursor) addArcFromA(points []float64) {
 	cx, cy := findEllipseCenter(&points[0], &points[1], points[2]*math.Pi/180, c.placeX,
 		c.placeY, points[5], points[6], points[4] == 0, points[3] == 0)
 	c.placeX, c.placeY = c.path.AddArc(points[:7], cx+c.curX, cy+c.curY, c.placeX+c.curX, c.placeY+c.curY)
 }
 
-// findEllipseCenter locates the center of the Ellipse if it exists. If it does not exist,
-// the radius values will be increased minimally for a solution to be possible
-// while preserving the ra to rb ratio.  ra and rb arguments are pointers that can be
-// checked after the call to see if the values changed. This method uses coordinate transformations
-// to reduce the problem to finding the center of a circle that includes the origin
-// and an arbitrary point. The center of the circle is then transformed
-// back to the original coordinates and returned.
+// If the ellipse does not exist, the radius values are increased minimally
+// for a solution to be possible, and the ra to rb ratio is preserved. A caller
+// can check ra and rb after the call to see if the values changed.
 func findEllipseCenter(ra, rb *float64, rotX, startX, startY, endX, endY float64, sweep, smallArc bool) (cx, cy float64) {
 	cos, sin := math.Cos(rotX), math.Sin(rotX)
 
-	// Move origin to start point
 	nx, ny := endX-startX, endY-startY
 
-	// Rotate ellipse x-axis to coordinate x-axis
 	nx, ny = nx*cos+ny*sin, -nx*sin+ny*cos
-	// Scale X dimension so that ra = rb
 	nx *= *rb / *ra // Now the ellipse is a circle radius rb; therefore foci and center coincide
 
 	midX, midY := nx/2, ny/2
@@ -394,8 +374,8 @@ func findEllipseCenter(ra, rb *float64, rotX, startX, startY, endX, endY float64
 
 	var hr float64
 	if *rb**rb < midlenSq {
-		// Requested ellipse does not exist; scale ra, rb to fit. Length of
-		// span is greater than max width of ellipse, must scale *ra, *rb
+		// The requested ellipse does not exist: the length of the span is greater
+		// than the max width of the ellipse, so *ra and *rb must scale to fit.
 		nrb := math.Sqrt(midlenSq)
 		if *ra == *rb {
 			*ra = nrb // prevents roundoff
@@ -415,8 +395,6 @@ func findEllipseCenter(ra, rb *float64, rotX, startX, startY, endX, endY float64
 		cy = midY + midX*hr
 	}
 
-	// reverse scale
 	cx *= *ra / *rb
-	//Reverse rotate and translate back to original coordinates
 	return cx*cos - cy*sin + startX, cx*sin + cy*cos + startY
 }

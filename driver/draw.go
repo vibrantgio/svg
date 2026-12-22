@@ -7,10 +7,9 @@ import (
 	"github.com/vibrantgio/svg/matrix"
 )
 
-// Draw renders the compiled SVG icon into the drawer d.
-// opacity is composed (multiplied) with the <stroke-opacity> and
-// <fill-opacity> style attributes. All elements should be contained by the
-// icon's ViewBox: see Icon.SetTarget.
+// opacity is multiplied with the <stroke-opacity> and <fill-opacity> style
+// attributes. All elements should be contained by the icon's ViewBox: see
+// Icon.SetTarget.
 func Draw(d DrawerNG, i *svg.Icon, opacity float64) {
 	emit := func(op svg.Operation, M matrix.Matrix2D) {
 		switch op := op.(type) {
