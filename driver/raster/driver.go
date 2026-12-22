@@ -1,5 +1,3 @@
-// Implements a raster backend to render SVG images,
-// by wrapping github.com/srwiley/rasterx.
 package driver
 
 import (
@@ -15,10 +13,8 @@ import (
 	"github.com/srwiley/rasterx"
 )
 
-// assert interface conformance
 var _ driver.DrawerNG = (*Driver)(nil)
 
-// Driver is a DrawerNG that rasterises into a rasterx scanner.
 // Path ops are buffered and replayed into the rasterx Filler on Fill and
 // into the rasterx Dasher on Stroke, since each consumes its own path state.
 type Driver struct {
@@ -26,8 +22,6 @@ type Driver struct {
 	ops    []svg.Operation
 }
 
-// NewDriver returns a renderer with default values,
-// which will raster into `scanner`.
 func NewDriver(width, height int, scanner rasterx.Scanner) *Driver {
 	return &Driver{dasher: rasterx.NewDasher(width, height, scanner)}
 }
@@ -36,9 +30,8 @@ func (d *Driver) Clear() {
 	d.ops = d.ops[:0]
 }
 
-// SetWinding forwards the rule to the rasterx scanner. Note that the
-// default scanner (rasterx.ScannerGV) does not support the even-odd rule
-// and treats this as a no-op; scanFT-style scanners honour it.
+// The default scanner, rasterx.ScannerGV, does not support the even-odd
+// rule and treats this call as a no-op; scanFT-style scanners honour it.
 func (d *Driver) SetWinding(useNonZeroWinding bool) {
 	d.dasher.Scanner.SetWinding(useNonZeroWinding)
 }
@@ -57,8 +50,6 @@ func (d *Driver) QuadBezier(b, c fixed.Point26_6)    { d.ops = append(d.ops, svg
 func (d *Driver) CubeBezier(b, c, e fixed.Point26_6) { d.ops = append(d.ops, svg.OpCubicTo{b, c, e}) }
 func (d *Driver) Close()                             { d.ops = append(d.ops, svg.OpClose{}) }
 
-// pather is the subset of rasterx.Filler / rasterx.Dasher used when replaying
-// buffered path ops.
 type pather interface {
 	Start(a fixed.Point26_6)
 	Line(b fixed.Point26_6)
@@ -108,8 +99,7 @@ func (d *Driver) Stroke(color svg.Pattern, opacity float64) {
 	d.dasher.Draw()
 }
 
-// RasterSVGIconToImage uses a default scanner rasterx.ScannerGV instance to renderer the
-// icon into an image and return it.
+// It rasters with a rasterx.ScannerGV scanner.
 func RasterSVGIconToImage(data io.Reader) (*image.RGBA, error) {
 	svg := parser.NewParser(parser.WarnErrorMode)
 	parsedIcon, err := svg.ParseStream(data)
@@ -156,7 +146,6 @@ func toRasterxGradient(grad svg.Gradient) rasterx.Gradient {
 	}
 }
 
-// resolve gradient color
 func setColorFromPattern(color svg.Pattern, opacity float64, scanner rasterx.Scanner) {
 	switch color := color.(type) {
 	case svg.PlainColor:

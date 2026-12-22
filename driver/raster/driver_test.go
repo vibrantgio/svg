@@ -11,12 +11,8 @@ import (
 	"github.com/vibrantgio/svg/parser"
 )
 
-// TestFillRuleWinding renders a pentagram: a five-pointed star drawn as one
-// closed subpath that visits every second vertex, so its five edges
-// self-intersect. The centre pentagon has winding number two, so
-// it is filled under the non-zero rule and hollow under even-odd: an explicit
-// nonzero and an unstated rule must fill the centre, an explicit evenodd
-// must not.
+// The star's centre pentagon has winding number two, so it is filled under
+// the non-zero rule and hollow under even-odd.
 //
 // The default rasterx.ScannerGV ignores SetWinding, so the star is rastered
 // through scanFT.ScannerFT, which honours it.
@@ -45,9 +41,7 @@ func TestFillRuleWinding(t *testing.T) {
 	}
 }
 
-// renderStar parses a 100x100 document holding one self-intersecting star
-// path with the given fill-rule attribute (empty for none) and rasters it
-// through a winding-aware scanner.
+// An empty fillRuleAttr gives the path no fill-rule attribute.
 func renderStar(t *testing.T, fillRuleAttr string) *image.RGBA {
 	t.Helper()
 	doc := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
@@ -64,8 +58,8 @@ func renderStar(t *testing.T, fillRuleAttr string) *image.RGBA {
 	return img
 }
 
-// opaqueAt reports whether a pixel is more opaque than not, so antialiasing
-// at a shape boundary cannot flip an assertion.
+// A pixel counts when it is more opaque than not, so antialiasing at a
+// shape boundary cannot flip an assertion.
 func opaqueAt(img *image.RGBA, x, y int) bool {
 	return img.RGBAAt(x, y).A >= 0x80
 }
