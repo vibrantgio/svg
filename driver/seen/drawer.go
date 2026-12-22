@@ -14,33 +14,28 @@ import (
 	"github.com/vibrantgio/svg/driver"
 )
 
-// Option configures a Drawer.
 type Option func(*Drawer)
 
-// Tolerance sets the maximum distance, in icon (viewBox) units, that a
-// flattened bezier segment may deviate from the true curve. Default 1.
+// Tolerance is the maximum distance, in icon (viewBox) units, that a
+// flattened bezier segment may deviate from the true curve. The default is 1.
 func Tolerance(t float64) Option { return func(d *Drawer) { d.tolerance = t } }
 
-// Size sets the length of the longest x/y side of the produced object.
-// Default 2, matching the 2x2x2 world of the seen examples.
+// Size is the length of the longest x/y side of the produced object. The
+// default 2 matches the 2x2x2 world of the seen examples.
 func Size(s float64) Option { return func(d *Drawer) { d.size = s } }
 
-// Depth extrudes the icon: the first path becomes a base slab of the given
-// thickness (in the same units as Size) and every following path a thin
-// plate raised above it, a stacked relief. Default 0 (flat faces separated
-// by LayerOffset).
+// The first path becomes a base slab of the given thickness, in the units of
+// Size, and every following path a thin plate raised above it. The default 0
+// gives flat faces separated by LayerOffset.
 func Depth(depth float64) Option { return func(d *Drawer) { d.depth = depth } }
 
-// LayerOffset sets the z spacing between successive paths when Depth is 0,
-// in the same units as Size. It keeps SVG paint order stable under the
-// painter's algorithm. Default Size * 0.0015.
+// The offset applies when Depth is 0 and is in the units of Size. It keeps
+// SVG paint order stable under the painter's algorithm. The default is
+// Size * 0.0015.
 func LayerOffset(o float64) Option { return func(d *Drawer) { d.layerOffset = o } }
 
-// Flat renders faces in their exact SVG colors, ignoring scene lighting.
-// By default faces get the standard material and are shaded by the scene.
 func Flat() Option { return func(d *Drawer) { d.flat = true } }
 
-// Drawer accumulates the paths of an svg.Icon as seen faces.
 // Drive it with driver.Draw, then collect the geometry with Object.
 type Drawer struct {
 	tolerance   float64
@@ -49,17 +44,16 @@ type Drawer struct {
 	layerOffset float64
 	flat        bool
 
-	// state of the styled path currently being drawn
 	nonzero        bool
 	stroke         driver.StrokeOptions
-	open           []point.Point   // sub-path under construction
-	rings          [][]point.Point // completed sub-paths
-	pos            point.Point     // current point
-	lastLo, lastHi int             // faces emitted by Fill for this path
+	open           []point.Point
+	rings          [][]point.Point
+	pos            point.Point
+	lastLo, lastHi int
 
 	faces face.Faces
-	layer int // paint-order index of the next path
-	bias  int // extruded faces displaced so far, see faceBias
+	layer int
+	bias  int
 }
 
 var _ driver.DrawerNG = (*Drawer)(nil)
@@ -75,7 +69,7 @@ func NewDrawer(options ...Option) *Drawer {
 	return d
 }
 
-// pt converts an incoming fixed-point position to seen's y-up coordinates.
+// The result is in seen's y-up coordinates.
 func (d *Drawer) pt(p fixed.Point26_6) point.Point {
 	return point.Point{X: float64(p.X) / 64, Y: -float64(p.Y) / 64}
 }
@@ -114,8 +108,8 @@ func (d *Drawer) CubeBezier(b, c, e fixed.Point26_6) {
 
 func (d *Drawer) Close() { d.flush() }
 
-// flush completes the sub-path under construction. Fill and Stroke also
-// flush, closing any sub-path that had no explicit close command.
+// Fill and Stroke also flush, which closes a sub-path that had no explicit
+// close command.
 func (d *Drawer) flush() {
 	if len(d.open) >= 3 {
 		if first, last := d.open[0], d.open[len(d.open)-1]; nearlyEqual(first, last) {
@@ -140,21 +134,17 @@ func (d *Drawer) Stroke(pattern svg.Pattern, opacity float64) {
 	material := materialWith(pattern, opacity, true)
 	width := strconv.FormatFloat(float64(d.stroke.LineWidth)/64, 'g', 4, 64)
 	if d.lastHi > d.lastLo {
-		// decorate the faces just emitted by Fill for this same path
 		for i := d.lastLo; i < d.lastHi; i++ {
 			d.faces[i].StrokeMaterial = material
 			d.faces[i].Options["stroke-width"] = width
 		}
 		return
 	}
-	// stroke-only path: emit its regions with a transparent fill
 	transparent := &shader.Material{Color: color.Color{}, Shader: shader.Flat}
 	d.emit(transparent, material, width)
 }
 
-// emit converts the buffered rings of the current path into faces at the
-// current paint-order layer. Layers use unit z spacing here; Object scales
-// z to LayerOffset or Depth when the geometry is finalized.
+// Layers use unit z spacing here; Object scales z to LayerOffset or Depth.
 func (d *Drawer) emit(fill, stroke *shader.Material, width string) {
 	regions := classify(d.rings, d.nonzero)
 	if len(regions) == 0 {
@@ -170,17 +160,15 @@ func (d *Drawer) emit(fill, stroke *shader.Material, width string) {
 			d.faces = append(d.faces, f)
 			continue
 		}
-		// Extruded, the first path becomes a base slab of unit thickness
-		// (scaled to Depth later) and every following path a thin plate
-		// raised above it. Plates make the paths' depth ranges disjoint,
-		// which is what lets a barycenter depth sort order faces of
-		// different paths correctly from any angle: a big background cap
-		// has a single unrepresentative barycenter, so overlapping depth
-		// ranges would let small raised features ghost through it.
+		// Plates make the depth ranges of the paths disjoint, so a
+		// barycenter depth sort orders faces of different paths correctly
+		// from any angle. A big background cap has a single
+		// unrepresentative barycenter, so overlapping depth ranges would
+		// let small raised features ghost through it.
 		const plate = 0.08
 		var zb, zf float64
 		if z == 0 {
-			zb, zf = 0, 1 // base slab
+			zb, zf = 0, 1
 		} else {
 			zb = 1 + math.Max(0, z-1)*plate
 			zf = zb + plate
@@ -205,12 +193,10 @@ func (d *Drawer) emit(fill, stroke *shader.Material, width string) {
 	d.layer++
 }
 
-// faceBias returns a strictly increasing hair of z displacement, one step
-// per extruded face. Abutting SVG shapes share edges, so different paths
-// emit wall quads in exactly the same place; without the displacement their
-// sort depths tie and trade places while rotating, which shows as
-// z-fighting. The step is far below the 0.02 paint-order lift, so it can
-// never flip intended layer order.
+// Abutting SVG shapes share edges, so different paths emit wall quads in
+// exactly the same place. Without one step of z displacement per extruded
+// face, their sort depths tie and trade places while rotating, which shows
+// as z-fighting.
 func (d *Drawer) faceBias() float64 {
 	d.bias++
 	return float64(d.bias) * 2e-5
@@ -226,8 +212,6 @@ func (d *Drawer) newFace(points point.Points, fill, stroke *shader.Material, wid
 	return f
 }
 
-// materialWith maps an SVG paint pattern to a seen material. Gradients are
-// approximated by the average color of their stops.
 func materialWith(pattern svg.Pattern, opacity float64, flat bool) *shader.Material {
 	c := color.Color{R: 0.5, G: 0.5, B: 0.5, A: 1}
 	switch p := pattern.(type) {

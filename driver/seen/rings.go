@@ -7,7 +7,6 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// region is a filled outline together with the holes cut out of it.
 // The outer ring is counter-clockwise, holes are clockwise.
 type region struct {
 	outer []point.Point
@@ -15,8 +14,6 @@ type region struct {
 	level int // containment depth, used to stack nested fills
 }
 
-// classify splits the closed sub-paths of one SVG path into filled regions
-// and their holes according to the path's fill rule.
 func classify(rings [][]point.Point, nonzero bool) []region {
 	kept := rings[:0:0]
 	for _, r := range rings {
@@ -35,8 +32,6 @@ func classify(rings [][]point.Point, nonzero bool) []region {
 		area[i] = shoelace(r)
 	}
 
-	// containers[i] lists the rings whose interior contains ring i,
-	// by even-odd test of a representative vertex.
 	containers := make([][]int, n)
 	for i := range rings {
 		for j := range rings {
@@ -46,8 +41,6 @@ func classify(rings [][]point.Point, nonzero bool) []region {
 		}
 	}
 
-	// Decide per ring whether its inside is filled and its outside is not
-	// (an outer boundary), or the reverse (a hole boundary).
 	outer := make([]bool, n)
 	hole := make([]bool, n)
 	for i := range rings {
@@ -65,7 +58,6 @@ func classify(rings [][]point.Point, nonzero bool) []region {
 		outer[i], hole[i] = in && !out, out && !in
 	}
 
-	// Attach each hole to its innermost containing outer ring.
 	index := make(map[int]int) // ring index -> regions index
 	var regions []region
 	for i := range rings {
@@ -105,10 +97,9 @@ func classify(rings [][]point.Point, nonzero bool) []region {
 	return regions
 }
 
-// keyhole merges the holes into the outer ring with zero-width bridges,
-// producing a single contour that fills correctly under any fill rule.
-// Bridges connect nearest vertex pairs; with well-separated sibling holes
-// (the usual case in icon art) bridges do not cross other holes.
+// The single contour fills correctly under any fill rule. Bridges connect
+// nearest vertex pairs; with well-separated sibling holes (the usual case
+// in icon art) bridges do not cross other holes.
 func keyhole(outer []point.Point, holes [][]point.Point) []point.Point {
 	merged := outer
 	remaining := make([][]point.Point, len(holes))
@@ -131,8 +122,6 @@ func keyhole(outer []point.Point, holes [][]point.Point) []point.Point {
 	return merged
 }
 
-// splice inserts the full hole cycle into the outer ring at the bridge
-// vertices, walking out to the hole, around it, and back.
 func splice(outer []point.Point, oi int, hole []point.Point, hi int) []point.Point {
 	out := make([]point.Point, 0, len(outer)+len(hole)+2)
 	out = append(out, outer[:oi+1]...)
@@ -142,8 +131,8 @@ func splice(outer []point.Point, oi int, hole []point.Point, hi int) []point.Poi
 	return out
 }
 
-// shoelace returns the signed area: positive for counter-clockwise rings
-// in seen's y-up coordinates.
+// The signed area is positive for counter-clockwise rings in seen's y-up
+// coordinates.
 func shoelace(ring []point.Point) float64 {
 	sum := 0.0
 	for i, p := range ring {
@@ -153,7 +142,6 @@ func shoelace(ring []point.Point) float64 {
 	return sum / 2
 }
 
-// insideEvenOdd reports whether p lies inside ring by even-odd ray casting.
 func insideEvenOdd(p point.Point, ring []point.Point) bool {
 	in := false
 	for i, a := range ring {

@@ -15,8 +15,6 @@ import (
 	"github.com/vibrantgio/svg/parser"
 )
 
-// TestRenderZoomedOrbit checks the example's camera zoom: magnifying the
-// camera's Norm must shrink the whole tableau uniformly, gap included.
 func TestRenderZoomedOrbit(t *testing.T) {
 	outDir := os.Getenv("SVGSEEN_OUT")
 	if outDir == "" {

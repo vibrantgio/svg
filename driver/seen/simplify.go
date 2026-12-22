@@ -7,15 +7,12 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// simplify reduces a closed ring with Douglas-Peucker, dropping vertices
-// that deviate less than eps from the chords around them. Flattening emits
-// densely spaced, nearly collinear points on shallow curves; every vertex
-// dropped here also saves a wall face when extruding.
+// Flattening emits densely spaced, nearly collinear points on shallow
+// curves; every vertex dropped here also saves a wall face when extruding.
 func simplify(ring []point.Point, eps float64) []point.Point {
 	if len(ring) <= 4 || eps <= 0 {
 		return ring
 	}
-	// deduplicate consecutive equal points
 	dst := ring[:1]
 	for _, p := range ring[1:] {
 		if !nearlyEqual(p, dst[len(dst)-1]) {
@@ -26,8 +23,8 @@ func simplify(ring []point.Point, eps float64) []point.Point {
 	if len(ring) <= 4 {
 		return ring
 	}
-	// treat the ring as an open polyline that returns to its start;
-	// both endpoints are kept, so the seam vertex always survives
+	// The ring is an open polyline that returns to its start; both of its
+	// endpoints are kept, so the seam vertex always survives.
 	closed := append(slices.Clone(ring), ring[0])
 	keep := make([]bool, len(closed))
 	keep[0], keep[len(closed)-1] = true, true
@@ -44,7 +41,6 @@ func simplify(ring []point.Point, eps float64) []point.Point {
 	return out
 }
 
-// distToSegment returns the distance from p to the segment (a, b).
 func distToSegment(p, a, b point.Point) float64 {
 	dx, dy := b.X-a.X, b.Y-a.Y
 	l2 := dx*dx + dy*dy

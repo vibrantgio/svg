@@ -8,8 +8,6 @@ import (
 
 const maxFlattenDepth = 16
 
-// flattenQuad appends line segments approximating the quadratic bezier
-// (a, b, c) to dst so no point deviates more than tol from the curve.
 // The end point c is always appended, exactly.
 func flattenQuad(dst []point.Point, a, b, c point.Point, tol float64) []point.Point {
 	return flattenQuadRec(dst, a, b, c, tol, 0)
@@ -26,8 +24,6 @@ func flattenQuadRec(dst []point.Point, a, b, c point.Point, tol float64, depth i
 	return flattenQuadRec(dst, m, bc, c, tol, depth+1)
 }
 
-// flattenCubic appends line segments approximating the cubic bezier
-// (a, b, c, e) to dst so no point deviates more than tol from the curve.
 // The end point e is always appended, exactly.
 func flattenCubic(dst []point.Point, a, b, c, e point.Point, tol float64) []point.Point {
 	return flattenCubicRec(dst, a, b, c, e, tol, 0)

@@ -36,7 +36,6 @@ func TestFlattenCubicStaysWithinTolerance(t *testing.T) {
 	if last := pts[len(pts)-1]; last != e {
 		t.Errorf("end point not exact: %v", last)
 	}
-	// every curve sample must lie within tol of the polyline
 	for i := 0; i <= 200; i++ {
 		u := float64(i) / 200
 		p := cubicAt(a, b, c, e, u)
@@ -148,9 +147,7 @@ func TestLandscapeIconsProduceCenteredGeometry(t *testing.T) {
 	}
 }
 
-// TestRenderBackToBackOrbit renders the example's two-faced-medal
-// arrangement — both icons extruded, mounted back to back with a gap —
-// from four camera orbit angles. Set SVGSEEN_OUT to keep the files.
+// Set SVGSEEN_OUT to keep the files.
 func TestRenderBackToBackOrbit(t *testing.T) {
 	outDir := os.Getenv("SVGSEEN_OUT")
 	if outDir == "" {
@@ -193,8 +190,6 @@ func TestRenderBackToBackOrbit(t *testing.T) {
 	}
 }
 
-// TestRenderLandscapeIconHeadless renders the converted cape icon through
-// seen's SVG backend and checks real polygons come out the other end.
 // Set SVGSEEN_OUT to a directory to keep the rendered files for inspection.
 func TestRenderLandscapeIconHeadless(t *testing.T) {
 	outDir := os.Getenv("SVGSEEN_OUT")

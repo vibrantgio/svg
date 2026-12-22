@@ -1,7 +1,3 @@
-// Command landscape shows two SVG landscape icons converted to extruded 3D
-// medallions with the svg/driver/seen backend, mounted back to back with a
-// gap like a two-faced medal. The camera orbits the pair, so every 180
-// degrees the other icon faces you. Drag to rotate, scroll to zoom.
 package main
 
 import (
@@ -49,10 +45,8 @@ func landscape() {
 		object(islandSVG, "island", svgseen.Depth(0.1)),
 		object(capeSVG, "cape", svgseen.Depth(0.1)),
 	}
-	// Back to back with a gap, like a two-faced medal: the island faces
-	// the camera's home position, the cape faces the other way, so the
-	// orbit shows the other icon every 180 degrees. Both poses are set
-	// once, before the first render, so the bsort BSP tree never rebuilds.
+	// Both poses are set once, before the first render, so the bsort BSP
+	// tree never rebuilds.
 	gap := size * 0.08
 	for _, o := range objects {
 		o.SetScale(size*0.3, size*0.3, size*0.3)
@@ -61,21 +55,11 @@ func landscape() {
 	objects[1].SetTranslation(0, 0, -gap)
 	objects[1].SetRotation(quaternion.RotY(math.Pi))
 
-	// Backface culling stays on: extruded icons are closed solids with
-	// outward normals, and culling is what keeps the coincident walls of
-	// abutting SVG shapes from fighting (only the viewer-facing one of
-	// each pair renders). Flat faces carry their own ShowBackfaces flag.
 	scene := seen.NewDefaultScene()
 	for _, o := range objects {
 		scene.Group.Add(o)
 	}
 
-	// The scene is static and the CAMERA orbits: that is what makes the
-	// bsort layer cheap and exact. Its splitting BSP delivers true
-	// painter's order from any eye — a depth sort cannot order a big
-	// background cap against small raised plates once the icon tilts —
-	// and the world-space tree is built once, because spinning happens in
-	// the camera, never in the model matrices.
 	layer := bsort.NewLayerForScene(scene)
 	context := gio.NewContext(window, layer)
 
@@ -93,11 +77,10 @@ func landscape() {
 		context.Render()
 	})
 
-	// Zoom in the camera, not the objects: scaling objects about their own
+	// Zoom in the camera, not the objects. Scaling objects about their own
 	// origins leaves the back-to-back gap fixed in world units, so the
-	// medallions drift apart when zooming out — and every object change
-	// would rebuild the bsort tree. Magnifying the camera's view
-	// normalization keeps the world static.
+	// medallions drift apart when zooming out. Every object change would
+	// also rebuild the bsort tree.
 	zoomFactor := 1.0
 	context.Zoom().On(func(e zoom.Event) {
 		zoomFactor *= e.Zoom
@@ -121,7 +104,6 @@ func landscape() {
 	}
 }
 
-// object converts SVG markup to a centered seen object of unit-ish size.
 func object(markup []byte, kind string, options ...svgseen.Option) seen.Object {
 	icon, err := parser.NewParser(parser.IgnoreErrorMode).ParseStream(bytes.NewReader(markup))
 	if err != nil {

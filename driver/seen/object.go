@@ -8,10 +8,7 @@ import (
 	"github.com/vibrantgio/seen/shape"
 )
 
-// Object finalizes everything drawn so far and returns it as a single
-// seen.Object: centered at the origin, y up, scaled so the longest x/y side
-// measures Size, with paint-order layers spaced by LayerOffset (or extruded
-// by Depth). Call it once, after driver.Draw.
+// Call it once, after driver.Draw.
 func (d *Drawer) Object(kind string) core.Object {
 	minX, minY, minZ := math.Inf(1), math.Inf(1), math.Inf(1)
 	maxX, maxY, maxZ := math.Inf(-1), math.Inf(-1), math.Inf(-1)

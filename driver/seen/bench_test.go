@@ -16,8 +16,7 @@ import (
 	"github.com/vibrantgio/svg/parser"
 )
 
-// benchRender spins the converted icon through a full render each iteration,
-// the same work a Gio frame does during animation.
+// Each iteration does the same work as a Gio frame during animation.
 func benchRender(b *testing.B, file string, depth float64, newLayer func(*core.Scene) layer.Layer) {
 	icon, err := parser.NewParser(parser.IgnoreErrorMode).ParseFile(
 		filepath.Join("..", "testdata", "landscapeIcons", file))
@@ -54,8 +53,8 @@ func BenchmarkIslandExtrudedNsort(b *testing.B) {
 	benchRender(b, "island.svg", 0.1, nsort.NewLayerForScene)
 }
 
-// BenchmarkBackToBackBsortOrbit measures the example's real workload: both
-// extruded medallions back to back, static world, orbiting camera.
+// The example's workload: both extruded medallions back to back, static
+// world, orbiting camera.
 func BenchmarkBackToBackBsortOrbit(b *testing.B) {
 	scene := core.NewDefaultScene()
 	total := 0
@@ -92,8 +91,8 @@ func BenchmarkBackToBackBsortOrbit(b *testing.B) {
 	}
 }
 
-// BenchmarkIslandExtrudedBsortOrbit is the example's configuration: static
-// world, orbiting camera, so the BSP tree is built once and reused.
+// Static world and orbiting camera, as in the example, so the BSP tree is
+// built once and reused.
 func BenchmarkIslandExtrudedBsortOrbit(b *testing.B) {
 	icon, err := parser.NewParser(parser.IgnoreErrorMode).ParseFile(
 		filepath.Join("..", "testdata", "landscapeIcons", "island.svg"))
