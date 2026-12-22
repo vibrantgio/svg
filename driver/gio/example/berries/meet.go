@@ -2,7 +2,6 @@ package main
 
 import "image"
 
-// Meet will scale viewbox to fit inside the viewport, preserving aspect ratio.
 // The ax,ay parameters in the range [0,1] specify the alignment of the viewbox
 // within the viewport, with e.g. ax=0.5, ay=0.5 centering the viewbox.
 func Meet(viewport, viewbox image.Point, ax, ay float64) image.Rectangle {

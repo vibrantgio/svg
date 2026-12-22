@@ -43,15 +43,12 @@ func Berries() {
 		app.Title("SVG - Primitive"),
 		app.Size(1000, 700))
 
-	// Decode the input image
 	input := try(jpeg.Decode(bytes.NewBuffer(berries_jpg)))
 	thumbnail := resize.Thumbnail(256, 256, input, resize.Bilinear)
 
-	// Initialize the primitive model
 	bg := primitives.MakeColor(primitives.AverageImageColor(thumbnail))
 	model := primitives.NewModel(thumbnail, bg, 1024, runtime.NumCPU())
 
-	// Run the algorithm for a specified number of steps
 	const steps = 1000
 	const save_every = 20
 	widgets := must(make(chan layout.Widget, 8))
@@ -85,7 +82,6 @@ func Berries() {
 			gtx := app.NewContext(ops, e)
 			start := time.Now()
 
-			// Receive the next component
 			select {
 			case i, received := <-widgets:
 				if received {

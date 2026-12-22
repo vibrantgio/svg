@@ -10,10 +10,9 @@ import (
 	"github.com/vibrantgio/svg/driver"
 )
 
-// IconWidget returns a component that renders the given IconWidget data using a clip.Path.
-// According to the IconWidget specification, default value when the preserveAspectRatio attribute
-// is not specified is "xMidYMid meet". This means that the image is scaled to fit the viewport
-// while preserving the aspect ratio. The image is centered in the viewport along the x and y axes.
+// The SVG specification's default for an absent preserveAspectRatio
+// attribute is "xMidYMid meet": the image is scaled to fit the viewport,
+// keeps its aspect ratio, and is centred.
 func IconWidget(icon *svg.Icon, width, height unit.Dp, opacity float64) layout.Widget {
 	return func(gtx layout.Context) layout.Dimensions {
 		if width == 0 {

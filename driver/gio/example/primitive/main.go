@@ -41,17 +41,14 @@ func Primitive() {
 		app.Title("SVG - Primitive"),
 		app.Size(1000, 700))
 
-	// Decode the input image
 	input := try(jpeg.Decode(bytes.NewBuffer(ipace_jpeg)))
 	thumbnail := resize.Thumbnail(256, 256, input, resize.Bilinear)
 
-	// Initialize the primitive model
 	bg := primitive.MakeColor(primitive.AverageImageColor(thumbnail))
 	model := primitive.NewModel(thumbnail, bg, 1024, runtime.NumCPU())
 
 	shaper := text.NewShaper(text.WithCollection(style.FontFaces()))
 
-	// Run the algorithm for a specified number of steps
 	const steps = 1000
 	const save_every = 20
 	widgets := make(chan layout.Widget, 8)
@@ -77,7 +74,6 @@ func Primitive() {
 			gtx := app.NewContext(ops, e)
 			start := time.Now()
 
-			// Receive the next SVG icon
 			select {
 			case i, received := <-widgets:
 				if received {

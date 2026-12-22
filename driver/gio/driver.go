@@ -1,16 +1,3 @@
-// Package gio implements a Gio-UI backend for SVG rendering.
-//
-// Current limitations:
-//   - Stroke line cap and line join are ignored — Gio's clip.Stroke does
-//     not expose them. Every stroke renders as butt cap / miter join.
-//   - Stroke dashing is ignored; dashed strokes render as solid strokes.
-//   - Linear gradients with exactly two stops and pad spread render via
-//     paint.LinearGradientOp. All other linear gradients are rasterised
-//     into an off-screen image.
-//   - Radial gradients are stubbed: the fill is a solid colour taken from
-//     the first stop.
-//   - Gio's clip.Outline implements the non-zero-winding rule only;
-//     SetWinding's argument is ignored.
 package gio
 
 import (
@@ -29,14 +16,12 @@ import (
 	"github.com/vibrantgio/svg/driver"
 )
 
-// assert interface conformance
 var _ driver.DrawerNG = (*Driver)(nil)
 
 func NewDriver(ops *op.Ops) *Driver {
 	return &Driver{Ops: ops}
 }
 
-// Driver is a DrawerNG that emits Gio clip and paint ops.
 // Because gioui.org/op/clip.Path is single-use (consumed by clip.Outline /
 // clip.Stroke), path operations are buffered and replayed into a fresh
 // clip.Path for each of Fill and Stroke.
@@ -68,8 +53,6 @@ func (d *Driver) QuadBezier(b, c fixed.Point26_6)    { d.ops = append(d.ops, svg
 func (d *Driver) CubeBezier(b, c, e fixed.Point26_6) { d.ops = append(d.ops, svg.OpCubicTo{b, c, e}) }
 func (d *Driver) Close()                             { d.ops = append(d.ops, svg.OpClose{}) }
 
-// buildPath replays buffered ops into a fresh clip.Path, returning the
-// resulting path spec.
 func (d *Driver) buildPath() clip.PathSpec {
 	var p clip.Path
 	p.Begin(d.Ops)
@@ -90,8 +73,7 @@ func (d *Driver) buildPath() clip.PathSpec {
 	return p.End()
 }
 
-// pathExtent returns the axis-aligned bounding box of buffered ops,
-// including off-curve control points (conservative).
+// The box includes off-curve control points, so it is conservative.
 func (d *Driver) pathExtent() fixed.Rectangle26_6 {
 	var r fixed.Rectangle26_6
 	first := true
@@ -137,6 +119,8 @@ func (d *Driver) Fill(col svg.Pattern, opacity float64) {
 	d.paintPattern(col, opacity, shape)
 }
 
+// Gio's clip.Stroke does not expose line cap and line join; it draws round
+// caps and round joins.
 func (d *Driver) Stroke(col svg.Pattern, opacity float64) {
 	shape := clip.Stroke{
 		Path:  d.buildPath(),
@@ -145,7 +129,6 @@ func (d *Driver) Stroke(col svg.Pattern, opacity float64) {
 	d.paintPattern(col, opacity, shape)
 }
 
-// paintPattern paints the given clip shape with a solid colour or gradient.
 func (d *Driver) paintPattern(col svg.Pattern, opacity float64, shape clip.Op) {
 	switch c := col.(type) {
 	case svg.PlainColor:
@@ -179,10 +162,9 @@ func (d *Driver) paintLinearGradient(g svg.Gradient, opacity float64, shape clip
 
 	params := g.Direction.Params() // [x1, y1, x2, y2]
 	extent := d.pathExtent()
-	// ApplyPathExtent mutates g.Bounds when Units == ObjectBoundingBox,
-	// and returns a scale+matrix that maps gradient-local params into the
-	// bounding-box-relative offset (still needs +Bounds.Min to land in
-	// pixel space).
+	// With ObjectBoundingBox units, ApplyPathExtent sets g.Bounds, and its
+	// matrix maps the params to an offset from the bounding box origin, not
+	// to pixel space.
 	m := g.ApplyPathExtent(extent)
 	s1x, s1y := m.Transform(params[0], params[1])
 	s2x, s2y := m.Transform(params[2], params[3])
@@ -195,8 +177,8 @@ func (d *Driver) paintLinearGradient(g svg.Gradient, opacity float64, shape clip
 	stop1 := f32.Point{X: float32(s1x), Y: float32(s1y)}
 	stop2 := f32.Point{X: float32(s2x), Y: float32(s2y)}
 
-	// Fast path: Gio's LinearGradientOp pads endpoint colours, which matches
-	// SVG PadSpread. Only usable for exactly two stops.
+	// Gio's LinearGradientOp pads endpoint colours, which matches SVG
+	// PadSpread. It is only usable for exactly two stops.
 	if len(g.Stops) == 2 && g.Spread == svg.PadSpread {
 		defer shape.Push(d.Ops).Pop()
 		paint.LinearGradientOp{
@@ -209,8 +191,6 @@ func (d *Driver) paintLinearGradient(g svg.Gradient, opacity float64, shape clip
 		return
 	}
 
-	// Fallback: rasterise the gradient into an image sized to the bounding
-	// box, then paint it through the clip shape.
 	minX := math.Floor(float64(extent.Min.X) / 64)
 	minY := math.Floor(float64(extent.Min.Y) / 64)
 	maxX := math.Ceil(float64(extent.Max.X) / 64)
@@ -222,17 +202,15 @@ func (d *Driver) paintLinearGradient(g svg.Gradient, opacity float64, shape clip
 	}
 	img := rasterizeLinearGradient(g, opacity, minX, minY, w, h, stop1, stop2)
 
-	// Clip first (path is in absolute pixel space), then offset so the
-	// image lands at the bounding box origin.
+	// Clip before the offset: the path is in absolute pixel space.
 	defer shape.Push(d.Ops).Pop()
 	defer op.Offset(image.Pt(int(minX), int(minY))).Push(d.Ops).Pop()
 	paint.NewImageOp(img).Add(d.Ops)
 	paint.PaintOp{}.Add(d.Ops)
 }
 
-// rasterizeLinearGradient paints a multi-stop or non-pad linear gradient into
-// an RGBA image sized to (w, h) pixels at offset (ox, oy) in absolute pixel
-// space. stop1/stop2 are the gradient endpoints in absolute pixel space.
+// w and h are in pixels; ox, oy and the gradient endpoints stop1, stop2 are
+// in absolute pixel space.
 func rasterizeLinearGradient(g svg.Gradient, opacity, ox, oy float64, w, h int, stop1, stop2 f32.Point) *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	dx := float64(stop2.X - stop1.X)
