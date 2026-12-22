@@ -7,7 +7,7 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// compute the bounding box of a path, needed when using gradient with objectBoundingBox
+// The bounding box of a path is needed for a gradient with objectBoundingBox.
 
 type line [2]fixed.Point26_6
 
@@ -104,18 +104,13 @@ func bezierSpline(p0, p1, p2, p3, t model.Fl) model.Fl {
 		(p0)
 }
 
-// We would like to know the values of t where X = 0
 // X  = (p3-3*p2+3*p1-p0)t^3 + (3*p2-6*p1+3*p0)t^2 + (3*p1-3*p0)t + (p0)
-// Derivative :
-// X' = 3(p3-3*p2+3*p1-p0)t^(3-1) + 2(6*p2-12*p1+6*p0)t^(2-1) + 1(3*p1-3*p0)t^(1-1)
-// simplified:
 // X' = (3*p3-9*p2+9*p1-3*p0)t^2 + (6*p2-12*p1+6*p0)t + (3*p1-3*p0)
 // taken as aX^2 + bX + c  a,b and c are:
 func cubicDerivative(p0, p1, p2, p3 model.Fl) (a, b, c model.Fl) {
 	return 3*p3 - 9*p2 + 9*p1 - 3*p0, 6*p2 - 12*p1 + 6*p0, 3*p1 - 3*p0
 }
 
-// b^2 - 4ac = Determinant
 func determinant(a, b, c model.Fl) model.Fl { return b*b - 4*a*c }
 
 func solve(a, b, c model.Fl, s bool) model.Fl {
@@ -133,8 +128,7 @@ func quadraticRoots(a, b, c model.Fl) []model.Fl {
 	}
 
 	if a == 0 {
-		// aX^2 + bX + c well then then this is a simple line
-		// x= -c / b
+		// With a = 0, aX^2 + bX + c is a simple line: x = -c / b.
 		return []model.Fl{-c / b}
 	}
 
@@ -149,21 +143,17 @@ func quadraticRoots(a, b, c model.Fl) []model.Fl {
 }
 
 type bezier interface {
-	// compute the t zeroing the derivative
 	criticalPoints() (tX, tY []model.Fl)
-	// compute the point a time t
 	evaluateCurve(t model.Fl) (x, y model.Fl)
 }
 
 func computeBoundingBox(curve bezier) fixed.Rectangle26_6 {
 	resX, resY := curve.criticalPoints()
 
-	// draw min and max
 	var bbox [][2]model.Fl
 
 	// add begin and end point
 	for _, t := range append(append(resX, 0, 1), resY...) {
-		// filter invalid value
 		if !(0 <= t && t <= 1) {
 			continue
 		}
@@ -186,8 +176,6 @@ func computeBoundingBox(curve bezier) fixed.Rectangle26_6 {
 	return fixed.Rectangle26_6{Min: fToFixed(minX, minY), Max: fToFixed(maxX, maxY)}
 }
 
-// BoundingBox stores the current bounding box
-// and exposes method to update it
 type BoundingBox struct {
 	BBox fixed.Rectangle26_6
 	a    fixed.Point26_6 // current point, used to compute the next boundingBox

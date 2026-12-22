@@ -11,15 +11,13 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// assert interface conformance
 var (
 	_ driver.DrawerNG       = (*Renderer)(nil)
 	_ driver.FillAndStroker = (*Renderer)(nil)
 )
 
-// Renderer is a DrawerNG that writes SVG operations into a PDF content
-// stream. It also implements FillAndStroker so that combined fill+stroke
-// paths use PDF's native B operator (and emit the path only once).
+// It implements FillAndStroker so that combined fill+stroke paths use PDF's
+// native B operator and emit the path only once.
 type Renderer struct {
 	pather
 	fillOpacityStates   map[float64]*model.GraphicState
@@ -27,9 +25,8 @@ type Renderer struct {
 	useNonZeroWinding   bool
 }
 
-// pather writes path-construction operators into the content stream and
-// keeps the bounding box up-to-date, which is needed when painting
-// gradients defined in object-bounding-box units.
+// The bounding box is kept up to date because painting gradients defined in
+// object-bounding-box units needs it.
 type pather struct {
 	pdf         *contentstream.GraphicStream
 	boundingBox BoundingBox
@@ -45,8 +42,6 @@ func saveApperanceToFile(ap *contentstream.GraphicStream, filename string) error
 	return doc.WriteFile(filename, nil)
 }
 
-// RenderSVGIconToPDF reads the given icon and renders it
-// into the given file.
 func RenderSVGIconToPDF(icon io.Reader, pdfName string) error {
 	parsedIcon, err := parser.NewParser(parser.WarnErrorMode).ParseStream(icon)
 	if err != nil {
@@ -64,8 +59,6 @@ func RenderSVGIconToPDF(icon io.Reader, pdfName string) error {
 	return saveApperanceToFile(&ap, pdfName)
 }
 
-// NewRenderer return a renderer which will
-// write to the given `pdf`.
 func NewRenderer(cs *contentstream.GraphicStream) *Renderer {
 	return &Renderer{
 		pather:              pather{pdf: cs},
@@ -113,7 +106,6 @@ func (p *pather) CubeBezier(b fixed.Point26_6, c fixed.Point26_6, d fixed.Point2
 	p.boundingBox.CubeBezier(b, c, d)
 }
 
-// Stop emits a close-path operator if closeLoop is true.
 // Used by the bounding-box tests; Renderer uses Close instead.
 func (p *pather) Stop(closeLoop bool) {
 	if closeLoop {
@@ -169,9 +161,6 @@ func (r *Renderer) SetStrokeOptions(options driver.StrokeOptions) {
 	)
 }
 
-// applyFillColor sets the fill colour and opacity graphic state for the
-// next paint operator. Returns the effective opacity (already multiplied
-// into the alpha graphic state). Gradients are not yet supported.
 // TODO: support gradient
 func (r *Renderer) applyFillColor(color svg.Pattern, opacity float64) {
 	switch color := color.(type) {
@@ -219,8 +208,8 @@ func (r *Renderer) Stroke(color svg.Pattern, opacity float64) {
 	r.pdf.Ops(contentstream.OpStroke{})
 }
 
-// FillAndStroke paints the current path with PDF's B operator (or B* for
-// the even-odd rule), avoiding a second emission of the path ops.
+// PDF's B operator (or B* for the even-odd rule) avoids a second emission of
+// the path ops.
 func (r *Renderer) FillAndStroke(fillCol svg.Pattern, fillOp float64,
 	strokeCol svg.Pattern, strokeOp float64) {
 	r.applyFillColor(fillCol, fillOp)
